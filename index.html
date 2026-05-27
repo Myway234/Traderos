@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TraderOS — Trading Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.72);
+      --panel-2: rgba(2, 6, 23, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --soft: #cbd5e1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --purple: #8b5cf6;
+      --pink: #ec4899;
+      --yellow: #fbbf24;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      --radius: 26px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.22), transparent 26%),
+        radial-gradient(circle at 90% 8%, rgba(236, 72, 153, 0.16), transparent 28%),
+        radial-gradient(circle at 55% 100%, rgba(34, 197, 94, 0.10), transparent 30%),
+        linear-gradient(135deg, #020617 0%, #030712 48%, #08111f 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.75), transparent 80%);
+      z-index: -2;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      width: 460px;
+      height: 460px;
+      right: -180px;
+      top: 18%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 65%);
+      filter: blur(18px);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 20px;
+      border-right: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.92), rgba(15, 23, 42, 0.58));
+      backdrop-filter: blur(24px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.10);
+      border-radius: 22px;
+      background: rgba(15, 23, 42, 0.46);
+    }
+
+    .logo-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--blue), var(--purple), var(--pink));
+      box-shadow: 0 14px 38px rgba(56, 189, 248, 0.24);
+      font-weight: 900;
+    }
+
+    .logo h1 { font-size: 18px; margin: 0; letter-spacing: -0.04em; }
+    .logo p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+
+    .nav { display: grid; gap: 8px; }
+
+    .nav button {
+      border: 1px solid transparent;
+      width: 100%;
+      color: var(--soft);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px 13px;
+      border-radius: 16px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: left;
+      transition: 0.22s ease;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      color: white;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(139, 92, 246, 0.13));
+      border-color: rgba(148, 163, 184, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+      transform: translateX(3px);
+    }
+
+    .mini-card {
+      margin-top: 22px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(236, 72, 153, 0.10)),
+        rgba(15, 23, 42, 0.48);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.22);
+    }
+
+    .mini-card p { margin: 0 0 12px; color: var(--soft); line-height: 1.5; font-size: 12px; }
+    .mini-card strong { color: white; }
+
+    .main {
+      padding: 22px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 32px;
+      background:
+        linear-gradient(135deg, rgba(15, 23, 42, 0.76), rgba(2, 6, 23, 0.48)),
+        radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 38%);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .topbar::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      right: -70px;
+      top: -110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.35), transparent 68%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      color: var(--blue);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-size: 11px;
+      margin: 0 0 9px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 58px);
+      line-height: 0.94;
+      letter-spacing: -0.08em;
+      max-width: 760px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 760px;
+      line-height: 1.7;
+      margin: 14px 0 0;
+      font-size: 14px;
+    }
+
+    .pill {
+      border: 1px solid rgba(148, 163, 184, 0.20);
+      background: rgba(2, 6, 23, 0.58);
+      padding: 12px 16px;
+      border-radius: 999px;
+      color: var(--soft);
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+      z-index: 1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(180deg, rgba(15, 23, 42, 0.78), rgba(2, 6, 23, 0.55));
+      backdrop-filter: blur(18px);
+      border-radius: var(--radius);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.26);
+      padding: 18px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08), transparent 28%);
+      opacity: 0.55;
+    }
+
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 800; position: relative; }
+    .stat-value { margin: 9px 0 4px; font-size: 30px; font-weight: 900; letter-spacing: -0.06em; position: relative; }
+    .stat-note { color: var(--soft); font-size: 12px; position: relative; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .blue { color: var(--blue); }
+    .purple { color: var(--purple); }
+    .yellow { color: var(--yellow); }
+
+    h2 { margin: 0 0 14px; font-size: 18px; letter-spacing: -0.04em; position: relative; }
+    h3 { margin: 0 0 10px; font-size: 15px; position: relative; }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(2, 6, 23, 0.58);
+      color: white;
+      border-radius: 15px;
+      padding: 12px 13px;
+      outline: none;
+      font: inherit;
+      font-size: 13px;
+      position: relative;
+    }
+
+    textarea { min-height: 120px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: rgba(56, 189, 248, 0.7); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.08); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 13px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 16px;
+      padding: 13px 16px;
+      color: white;
+      background: linear-gradient(135deg, var(--blue), var(--purple), var(--pink));
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 18px 42px rgba(56, 189, 248, 0.18);
+      transition: 0.2s ease;
+      position: relative;
+    }
+
+    .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+    .ghost-btn {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.62);
+      color: var(--soft);
+      box-shadow: none;
+    }
+
+    .table-wrap { overflow-x: auto; position: relative; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 13px 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.12); text-align: left; font-size: 12px; }
+    th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.10em; }
+    td { color: var(--soft); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--soft);
+    }
+
+    .tag.win { background: rgba(34, 197, 94, 0.13); color: #86efac; }
+    .tag.loss { background: rgba(239, 68, 68, 0.13); color: #fca5a5; }
+    .tag.pending { background: rgba(251, 191, 36, 0.13); color: #fde68a; }
+
+    .sessions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; position: relative; }
+    .session-box {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.46);
+    }
+    .session-box p { margin: 0; color: var(--muted); font-size: 12px; }
+    .session-box strong { display: block; margin-top: 7px; font-size: 18px; letter-spacing: -0.04em; }
+
+    .checklist { display: grid; gap: 11px; position: relative; }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 17px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(2, 6, 23, 0.44);
+      color: var(--soft);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .check-item input { width: 17px; height: 17px; accent-color: #38bdf8; }
+
+    .psych-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; position: relative; }
+    .mood {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(2, 6, 23, 0.44);
+      transition: 0.2s ease;
+    }
+    .mood:hover, .mood.active { background: rgba(56, 189, 248, 0.13); border-color: rgba(56, 189, 248, 0.55); transform: translateY(-2px); }
+    .mood span { display: block; font-size: 24px; margin-bottom: 6px; }
+    .mood small { color: var(--muted); font-weight: 900; }
+
+    .chart-placeholder {
+      height: 250px;
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 70% 20%, rgba(34, 197, 94, 0.13), transparent 30%),
+        linear-gradient(180deg, rgba(56, 189, 248, 0.10), transparent),
+        repeating-linear-gradient(to right, transparent 0 58px, rgba(148, 163, 184, 0.08) 59px 60px),
+        repeating-linear-gradient(to bottom, transparent 0 48px, rgba(148, 163, 184, 0.08) 49px 50px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 42%;
+      height: 5px;
+      background: linear-gradient(90deg, var(--red), var(--yellow), var(--green), var(--blue));
+      clip-path: polygon(0 80%, 10% 45%, 20% 65%, 35% 25%, 50% 50%, 66% 18%, 82% 38%, 100% 10%, 100% 100%, 0 100%);
+      opacity: 0.92;
+      filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.35));
+    }
+
+    .upload-box {
+      border: 1px dashed rgba(148, 163, 184, 0.4);
+      border-radius: 24px;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      background: rgba(2, 6, 23, 0.36);
+      position: relative;
+    }
+
+    .page { display: none; animation: fadeUp 0.35s ease both; }
+    .page.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 980px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: relative;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav { grid-template-columns: repeat(2, 1fr); }
+      .mini-card { display: none; }
+      .span-3, .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+      .sessions, .form-grid, .psych-grid { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; }
+    }
+
+    @media (max-width: 560px) {
+      .main, .sidebar { padding: 15px; }
+      .nav { grid-template-columns: 1fr; }
+      .card { padding: 15px; }
+      .topbar { padding: 18px; border-radius: 24px; }
+      .title { font-size: 34px; }
+      .app { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-mark">T</div>
+        <div>
+          <h1>TraderOS</h1>
+          <p>Command center for disciplined traders</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="active" data-page="dashboard">📊 Dashboard</button>
+        <button data-page="journal">📝 Trade Journal</button>
+        <button data-page="risk">🧮 Risk Calculator</button>
+        <button data-page="sessions">⏱️ Sessions</button>
+        <button data-page="psychology">🧠 Psychology</button>
+        <button data-page="rules">🛡️ Rules</button>
+        <button data-page="screenshots">🖼️ Screenshots</button>
+      </nav>
+
+      <div class="mini-card">
+        <p><strong>Today's mission:</strong> Wait for your setup. No revenge trades. No boredom entries.</p>
+        <button class="btn ghost-btn" style="width:100%" onclick="resetDemo()">Reset demo data</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="dashboard" class="page active">
+        <div class="topbar">
+          <div>
+            <p class="eyebrow">Trading Operating System</p>
+            <h1 class="title">Build discipline before profits.</h1>
+            <p class="subtitle">Track trades, manage risk, monitor psychology, and force yourself to trade like a professional — not like someone chasing the market.</p>
+          </div>
+          <div class="pill" id="clock">Loading time...</div>
+        </div>
+
+        <div class="grid">
+          <div class="card span-3"><div class="stat-label">Account Balance</div><div class="stat-value">$1,250</div><div class="stat-note green">+4.2% this month</div></div>
+          <div class="card span-3"><div class="stat-label">Win Rate</div><div class="stat-value">62%</div><div class="stat-note">Based on journaled trades</div></div>
+          <div class="card span-3"><div class="stat-label">Rules Broken</div><div class="stat-value red">1</div><div class="stat-note">This week</div></div>
+          <div class="card span-3"><div class="stat-label">Best Pair</div><div class="stat-value blue">GBP/USD</div><div class="stat-note">Highest quality setups</div></div>
+
+          <div class="card span-8">
+            <h2>Equity Curve Preview</h2>
+            <div class="chart-placeholder"><div class="chart-line"></div></div>
+          </div>
+
+          <div class="card span-4">
+            <h2>Pre-Trade Checklist</h2>
+            <div class="checklist">
+              <label class="check-item"><input type="checkbox"> London or New York session only</label>
+              <label class="check-item"><input type="checkbox"> Higher timeframe bias confirmed</label>
+              <label class="check-item"><input type="checkbox"> Risk is below 2%</label>
+              <label class="check-item"><input type="checkbox"> No emotional entry</label>
+            </div>
+          </div>
+
+          <div class="card span-12">
+            <h2>Recent Trades</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Date</th><th>Pair</th><th>Setup</th><th>Risk</th><th>Result</th><th>Emotion</th></tr></thead>
+                <tbody id="recentTrades"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="journal" class="page">
+        <div class="topbar"><div><p class="eyebrow">Journal</p><h1 class="title">Document every trade.</h1><p class="subtitle">If it is not written down, you are guessing. Add your trade and review your behavior.</p></div></div>
+        <div class="grid">
+          <div class="card span-5">
+            <h2>Add Trade</h2>
+            <div class="form-grid">
+              <div><label>Pair</label><input id="pair" placeholder="GBP/USD"></div>
+              <div><label>Setup</label><input id="setup" placeholder="Liquidity sweep"></div>
+              <div><label>Risk %</label><input id="riskInput" type="number" placeholder="1"></div>
+              <div><label>Result</label><select id="result"><option>Win</option><option>Loss</option><option>Break Even</option><option>Pending</option></select></div>
+            </div>
+            <div style="margin-top:14px"><label>Notes</label><textarea id="notes" placeholder="Why did you enter? What did you feel? Did you follow the plan?"></textarea></div>
+            <button class="btn" style="margin-top:14px;width:100%" onclick="addTrade()">Save Trade</button>
+          </div>
+          <div class="card span-7">
+            <h2>Journal Log</h2>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Pair</th><th>Setup</th><th>Risk</th><th>Result</th><th>Notes</th></tr></thead><tbody id="journalTable"></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="risk" class="page">
+        <div class="topbar"><div><p class="eyebrow">Risk</p><h1 class="title">Protect the account first.</h1><p class="subtitle">Calculate how much you can risk before you enter. If the risk is not clear, the trade is not valid.</p></div></div>
+        <div class="grid">
+          <div class="card span-6">
+            <h2>Risk Calculator</h2>
+            <div class="form-grid">
+              <div><label>Account Balance ($)</label><input id="balance" type="number" value="1000"></div>
+              <div><label>Risk (%)</label><input id="riskPercent" type="number" value="1"></div>
+              <div><label>Stop Loss (pips)</label><input id="stopLoss" type="number" value="25"></div>
+              <div><label>Pip Value / Lot ($)</label><input id="pipValue" type="number" value="10"></div>
+            </div>
+            <button class="btn" style="margin-top:14px;width:100%" onclick="calculateRisk()">Calculate</button>
+          </div>
+          <div class="card span-6">
+            <h2>Position Plan</h2>
+            <div class="stat-label">Money at Risk</div><div class="stat-value green" id="moneyRisk">$10.00</div>
+            <div class="stat-label">Estimated Lot Size</div><div class="stat-value blue" id="lotSize">0.04 lots</div>
+            <p class="subtitle">This is a simple estimate. Always confirm pip value and contract specs with your broker.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="sessions" class="page">
+        <div class="topbar"><div><p class="eyebrow">Sessions</p><h1 class="title">Trade when liquidity is alive.</h1><p class="subtitle">Your weakness is taking trades too early. This page keeps the sessions in your face.</p></div></div>
+        <div class="card">
+          <h2>Market Sessions</h2>
+          <div class="sessions">
+            <div class="session-box"><p>London Session</p><strong>10:00 - 19:00 EAT</strong></div>
+            <div class="session-box"><p>New York Session</p><strong>15:00 - 00:00 EAT</strong></div>
+            <div class="session-box"><p>Best Focus Window</p><strong>15:00 - 18:00 EAT</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="psychology" class="page">
+        <div class="topbar"><div><p class="eyebrow">Psychology</p><h1 class="title">Your mind is the real market.</h1><p class="subtitle">Record your state before trading. Bad emotional state equals smaller risk or no trade.</p></div></div>
+        <div class="grid">
+          <div class="card span-6">
+            <h2>How do you feel?</h2>
+            <div class="psych-grid">
+              <div class="mood" onclick="selectMood(this)"><span>😐</span><small>Neutral</small></div>
+              <div class="mood" onclick="selectMood(this)"><span>🔥</span><small>Confident</small></div>
+              <div class="mood" onclick="selectMood(this)"><span>😤</span><small>Revenge</small></div>
+              <div class="mood" onclick="selectMood(this)"><span>😴</span><small>Tired</small></div>
+              <div class="mood" onclick="selectMood(this)"><span>🧊</span><small>Calm</small></div>
+            </div>
+          </div>
+          <div class="card span-6">
+            <h2>Mind Dump</h2>
+            <textarea placeholder="What are you feeling before the chart? Be honest. The market punishes lies."></textarea>
+            <button class="btn" style="margin-top:14px;width:100%">Save Psychology Note</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="rules" class="page">
+        <div class="topbar"><div><p class="eyebrow">Rules</p><h1 class="title">No rules, no trading.</h1><p class="subtitle">These are the non-negotiables. Break them and you are not trading — you are gambling.</p></div></div>
+        <div class="grid">
+          <div class="card span-6"><h2>Trading Rules</h2><div class="checklist"><label class="check-item"><input type="checkbox"> I only trade London / New York sessions</label><label class="check-item"><input type="checkbox"> I risk 1% or less unless planned</label><label class="check-item"><input type="checkbox"> I wait for confirmation</label><label class="check-item"><input type="checkbox"> I do not chase missed moves</label><label class="check-item"><input type="checkbox"> I stop after 2 losses</label></div></div>
+          <div class="card span-6"><h2>Rule Break Log</h2><textarea placeholder="Write the rule you broke, why you broke it, and what you will do next time."></textarea><button class="btn" style="margin-top:14px;width:100%">Log Rule Break</button></div>
+        </div>
+      </section>
+
+      <section id="screenshots" class="page">
+        <div class="topbar"><div><p class="eyebrow">Screenshots</p><h1 class="title">Save chart evidence.</h1><p class="subtitle">Before and after screenshots help you see whether your setup really works or you are forcing trades.</p></div></div>
+        <div class="card">
+          <div class="upload-box">
+            <h2>Upload Chart Screenshot</h2>
+            <p>This demo stores file names only. For real storage, connect Firebase, Supabase, or your backend later.</p>
+            <input type="file" id="fileUpload" accept="image/*" onchange="showFileName()" style="margin-top:16px">
+            <p id="fileName" class="blue" style="font-weight:900"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const navButtons = document.querySelectorAll('.nav button');
+    const pages = document.querySelectorAll('.page');
+
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        navButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        pages.forEach(page => page.classList.remove('active'));
+        document.getElementById(btn.dataset.page).classList.add('active');
+      });
+    });
+
+    let trades = JSON.parse(localStorage.getItem('traderos-trades')) || [
+      { date: 'Today', pair: 'GBP/USD', setup: 'London sweep', risk: '1%', result: 'Win', emotion: 'Calm', notes: 'Waited for confirmation.' },
+      { date: 'Yesterday', pair: 'GBP/JPY', setup: 'NY continuation', risk: '0.5%', result: 'Loss', emotion: 'Rushed', notes: 'Entered early before confirmation.' },
+      { date: 'Mon', pair: 'EUR/USD', setup: 'Support retest', risk: '1%', result: 'Win', emotion: 'Focused', notes: 'Clean entry and exit.' }
+    ];
+
+    function renderTrades() {
+      const recent = document.getElementById('recentTrades');
+      const journal = document.getElementById('journalTable');
+      recent.innerHTML = '';
+      journal.innerHTML = '';
+
+      trades.slice(0, 5).forEach(t => {
+        const resultClass = t.result === 'Win' ? 'win' : t.result === 'Loss' ? 'loss' : 'pending';
+        recent.innerHTML += `<tr><td>${t.date}</td><td>${t.pair}</td><td>${t.setup}</td><td>${t.risk}</td><td><span class="tag ${resultClass}">${t.result}</span></td><td>${t.emotion || '—'}</td></tr>`;
+      });
+
+      trades.forEach(t => {
+        const resultClass = t.result === 'Win' ? 'win' : t.result === 'Loss' ? 'loss' : 'pending';
+        journal.innerHTML += `<tr><td>${t.date}</td><td>${t.pair}</td><td>${t.setup}</td><td>${t.risk}</td><td><span class="tag ${resultClass}">${t.result}</span></td><td>${t.notes || '—'}</td></tr>`;
+      });
+    }
+
+    function addTrade() {
+      const pair = document.getElementById('pair').value || 'Unknown Pair';
+      const setup = document.getElementById('setup').value || 'No setup written';
+      const risk = (document.getElementById('riskInput').value || '1') + '%';
+      const result = document.getElementById('result').value;
+      const notes = document.getElementById('notes').value;
+
+      trades.unshift({
+        date: new Date().toLocaleDateString(),
+        pair,
+        setup,
+        risk,
+        result,
+        emotion: 'Logged',
+        notes
+      });
+
+      localStorage.setItem('traderos-trades', JSON.stringify(trades));
+      renderTrades();
+      document.getElementById('pair').value = '';
+      document.getElementById('setup').value = '';
+      document.getElementById('riskInput').value = '';
+      document.getElementById('notes').value = '';
+    }
+
+    function calculateRisk() {
+      const balance = Number(document.getElementById('balance').value);
+      const riskPercent = Number(document.getElementById('riskPercent').value);
+      const stopLoss = Number(document.getElementById('stopLoss').value);
+      const pipValue = Number(document.getElementById('pipValue').value);
+
+      const money = balance * (riskPercent / 100);
+      const lots = stopLoss && pipValue ? money / (stopLoss * pipValue) : 0;
+
+      document.getElementById('moneyRisk').textContent = `$${money.toFixed(2)}`;
+      document.getElementById('lotSize').textContent = `${lots.toFixed(2)} lots`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleString([], {
+        weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function selectMood(el) {
+      document.querySelectorAll('.mood').forEach(m => m.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function showFileName() {
+      const file = document.getElementById('fileUpload').files[0];
+      document.getElementById('fileName').textContent = file ? `Selected: ${file.name}` : '';
+    }
+
+    function resetDemo() {
+      localStorage.removeItem('traderos-trades');
+      location.reload();
+    }
+
+    renderTrades();
+    calculateRisk();
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
